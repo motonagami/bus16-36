@@ -1,7 +1,7 @@
 # 神戸市バス 16・36系統 時刻表アプリ（試作）
 # 灘区役所前発（阪急六甲方面）と阪急六甲発（灘区役所前方面）を1画面に表示します。
 # 阪急六甲発の36系統は、途中のJR六甲道止まりと106系統を除いた阪神御影行きだけを表示します。
-# 各バスの右側に、乗り継ぎの目安として阪急六甲駅の電車時刻も表示します。
+# 各バスの下に、乗り継ぎの目安として阪急六甲駅の電車時刻も表示します（全時刻表でも同じ）。
 # バス時刻表: 神戸市交通局 停留所発車予定時刻表（2026年4月改正）より
 # 電車時刻表: 阪急六甲駅（2025年2月22日改正）より
 import json
@@ -2492,23 +2492,28 @@ def merged(stop: str, dtype: str):
     return sorted(rows)
 
 
-def upcoming(stop: str, now: datetime, dtype: str, count: int = 8):
-    """now以降の発車を count 件返します。
-    [(時刻, 系統, 行き先, あと何分, [(電車時刻, 種別), ...]), ...]
+def trains_for(stop: str, dtype: str, t: str):
+    """バス1本に対する乗り継ぎ電車を返します。
     灘区役所前発: バス発車+20分以降の梅田行き電車3本
     阪急六甲発: バス発車3分前までに六甲を出る三宮方面の電車3本"""
+    h, m = map(int, t.split(":"))
+    base = h * 60 + m
+    if stop == "nada":
+        return trains_after("umeda", dtype, base + 20)
+    return trains_before("sannomiya", dtype, base - 3)
+
+
+def upcoming(stop: str, now: datetime, dtype: str, count: int = 8):
+    """now以降の発車を count 件返します。
+    [(時刻, 系統, 行き先, あと何分, [(電車時刻, 種別), ...]), ...]"""
     result = []
     for t, route, dest in merged(stop, dtype):
         h, m = map(int, t.split(":"))
         dep = now.replace(hour=h, minute=m, second=0, microsecond=0)
         if dep >= now:
-            base = h * 60 + m
-            if stop == "nada":
-                trains = trains_after("umeda", dtype, base + 20)
-            else:
-                trains = trains_before("sannomiya", dtype, base - 3)
             result.append((t, route, dest,
-                           int((dep - now).total_seconds() // 60), trains))
+                           int((dep - now).total_seconds() // 60),
+                           trains_for(stop, dtype, t)))
             if len(result) >= count:
                 break
     return result
@@ -2546,10 +2551,12 @@ def section(stop: str, title: str, now: datetime, dtype: str):
         first = merged(stop, ttype)[:5]
         label = "平日" if ttype == "weekday" else "土日祝"
         st.markdown(f"本日の運行は終了しました。明日の始発から（{label}ダイヤ）：")
-        st.markdown("".join(row_html(t, r, d) for t, r, d in first),
+        st.markdown("".join(row_html(t, r, d, None, trains_for(stop, ttype, t))
+                            for t, r, d in first),
                     unsafe_allow_html=True)
     with st.expander("全時刻表を見る"):
-        st.markdown("".join(row_html(t, r, d) for t, r, d in merged(stop, dtype)),
+        st.markdown("".join(row_html(t, r, d, None, trains_for(stop, dtype, t))
+                            for t, r, d in merged(stop, dtype)),
                     unsafe_allow_html=True)
 
 
