@@ -2516,22 +2516,21 @@ def upcoming(stop: str, now: datetime, dtype: str, count: int = 8):
 
 def row_html(t, route, dest, minutes=None, trains=None):
     color = ROUTE_COLORS[route]
-    wait = f'<div style="font-weight:bold;">あと{minutes}分</div>' if minutes is not None else ""
+    wait = (f'<span style="margin-left:auto;font-weight:bold;">あと{minutes}分</span>'
+            if minutes is not None else "")
     train_html = ""
     if trains:
         items = "　".join(f"{tt}{ty}" for tt, ty in trains)
-        train_html = f'<div style="color:#666;font-size:0.85rem;">🚃 {items}</div>'
-    right = ""
-    if wait or train_html:
-        right = (f'<span style="margin-left:auto;text-align:right;">'
-                 f'{wait}{train_html}</span>')
+        train_html = (f'<div style="color:#333;font-size:1.1rem;padding:2px 0 0 6px;">'
+                      f'🚃 {items}</div>')
     return (
-        '<div style="display:flex;align-items:center;gap:10px;padding:7px 10px;'
-        'border-bottom:1px solid #ddd;font-size:1.15rem;">'
+        '<div style="padding:7px 10px;border-bottom:1px solid #ddd;">'
+        '<div style="display:flex;align-items:center;gap:10px;font-size:1.15rem;">'
         f'<span style="font-size:1.5rem;font-weight:bold;min-width:4.2em;">{t}</span>'
         f'<span style="background:{color};color:#fff;border-radius:6px;'
         f'padding:2px 10px;font-weight:bold;">{route}系統</span>'
-        f'<span style="color:#555;font-size:0.95rem;">{dest}</span>{right}</div>'
+        f'<span style="color:#555;font-size:0.95rem;">{dest}</span>{wait}</div>'
+        f'{train_html}</div>'
     )
 
 
